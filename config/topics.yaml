@@ -1,0 +1,18 @@
+
+banking_topics:
+  customer: bank.customer.events
+  account: bank.account.events
+  payment: bank.payment.events
+  credit: bank.credit.events
+  risk_finance: bank.risk_finance.events
+
+kafka:
+  provider: aiven
+  connection_type: rest_proxy
+  authentication: basic
+  secret_scope: aws_scope
+  username_secret_key: aiven_rest_username
+  password_secret_key: aiven_rest_password
+
+  partitions: 2
+  replication_factor: 2

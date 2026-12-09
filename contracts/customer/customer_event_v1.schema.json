@@ -1,0 +1,141 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/contracts/customer/customer_event_v1.schema.json",
+  "title": "Banking Customer Event Contract",
+  "description": "Version 1.0 contract for customer lifecycle events.",
+  "type": "object",
+  "additionalProperties": false,
+
+  "required": [
+    "event_id",
+    "event_type",
+    "event_version",
+    "source_system",
+    "event_time",
+    "entity_type",
+    "entity_id",
+    "payload"
+  ],
+
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "CUSTOMER_CREATED",
+        "CUSTOMER_UPDATED"
+      ]
+    },
+
+    "event_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+
+    "source_system": {
+      "type": "string",
+      "const": "CUSTOMER_MASTER"
+    },
+
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+
+    "entity_type": {
+      "type": "string",
+      "const": "CUSTOMER"
+    },
+
+    "entity_id": {
+      "type": "string",
+      "pattern": "^CUST-[0-9]{6,}$"
+    },
+
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+
+      "required": [
+        "customer_type",
+        "customer_status",
+        "country_code",
+        "customer_segment",
+        "risk_rating",
+        "preferred_language",
+        "created_at",
+        "updated_at"
+      ],
+
+      "properties": {
+        "customer_type": {
+          "type": "string",
+          "enum": [
+            "INDIVIDUAL",
+            "CORPORATE"
+          ]
+        },
+
+        "customer_status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "ACTIVE",
+            "SUSPENDED",
+            "CLOSED"
+          ]
+        },
+
+        "country_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+
+        "customer_segment": {
+          "type": "string",
+          "enum": [
+            "RETAIL",
+            "PREMIUM",
+            "SMALL_BUSINESS",
+            "CORPORATE"
+          ]
+        },
+
+        "risk_rating": {
+          "type": "string",
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ]
+        },
+
+        "preferred_language": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+        },
+
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

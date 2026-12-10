@@ -1,0 +1,29 @@
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "global-banking-lakehouse"
+version = "0.1.0"
+description = "Kafka-first banking data and risk intelligence lakehouse"
+requires-python = ">=3.10"
+dependencies = [
+    "jsonschema>=4.23,<5",
+    "requests>=2.32,<3",
+    "PyYAML>=6.0,<7",
+    "python-dotenv>=1.0,<2",
+    "rfc3339-validator>=0.1.4,<0.2"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<9"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

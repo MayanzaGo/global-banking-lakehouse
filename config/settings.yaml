@@ -1,0 +1,11 @@
+
+application:
+  name: global-banking-lakehouse
+  environment: local
+
+schemas:
+  customer_event_v1: contracts/customer/customer_event_v1.schema.json
+
+producer:
+  request_timeout_seconds: 15
+  content_type: application/vnd.kafka.json.v2+json

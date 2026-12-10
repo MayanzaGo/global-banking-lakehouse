@@ -237,5 +237,112 @@ class KafkaRestProducer:
     def __enter__(self) -> "KafkaRestProducer":
         return self
 
+    
+    def publish_batch(self, events, topic, key_field="entity_id"):
+        """Publish multiple schema-validated events in one REST request."""
+
+        if not topic or not topic.strip():
+            raise ValueError("Kafka topic must not be empty.")
+
+        events = list(events)
+
+        if not events:
+            raise ValueError("At least one event is required.")
+
+        # Validate every event before making any network request.
+        records = []
+
+        for event in events:
+            self.validate_event(event)
+
+            message_key = event.get(key_field)
+
+            if not isinstance(message_key, str) or not message_key:
+                raise EventValidationError(
+                    f"Event must contain a non-empty string '{key_field}'."
+                )
+
+            records.append({
+                "key": message_key,
+                "value": event,
+            })
+
+        encoded_topic = quote(topic, safe="")
+        url = f"{self.rest_url}/topics/{encoded_topic}"
+        payload = {"records": records}
+
+        try:
+            response = self.session.post(
+                url,
+                json=payload,
+                headers=self.headers,
+                timeout=self.timeout_seconds,
+            )
+            response.raise_for_status()
+
+        except requests.RequestException as exc:
+            status_code = (
+                exc.response.status_code
+                if exc.response is not None
+                else None
+            )
+
+            if status_code is not None:
+                raise KafkaPublishError(
+                    f"Kafka REST Proxy returned HTTP {status_code}."
+                ) from None
+
+            raise KafkaPublishError(
+                f"Kafka REST Proxy request failed: {type(exc).__name__}."
+            ) from None
+
+        try:
+            result = response.json()
+        except ValueError:
+            raise KafkaPublishError(
+                "Kafka REST Proxy returned a non-JSON response."
+            ) from None
+
+        if not isinstance(result, dict):
+            raise KafkaPublishError(
+                "Kafka REST Proxy returned an unexpected response."
+            )
+
+        offsets = result.get("offsets")
+
+        if not isinstance(offsets, list) or len(offsets) != len(events):
+            raise KafkaPublishError(
+                "Kafka REST Proxy did not acknowledge every record."
+            )
+
+        for acknowledgement in offsets:
+            if not isinstance(acknowledgement, dict):
+                raise KafkaPublishError(
+                    "Kafka REST Proxy returned an invalid acknowledgement."
+                )
+
+            if (
+                acknowledgement.get("error")
+                or acknowledgement.get("error_code")
+            ):
+                raise KafkaPublishError(
+                    "Kafka broker reported an error while publishing a record."
+                )
+
+            for field in ("partition", "offset"):
+                value = acknowledgement.get(field)
+
+                if (
+                    not isinstance(value, int)
+                    or isinstance(value, bool)
+                    or value < 0
+                ):
+                    raise KafkaPublishError(
+                        f"Kafka acknowledgement has an invalid {field}."
+                    )
+
+        return result
+
+
     def __exit__(self, exc_type, exc_value, traceback) -> None:
         self.close()

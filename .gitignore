@@ -38,3 +38,11 @@ temp/
 # Test artifacts
 .coverage
 htmlcov/
+
+
+# Local Kafka certificates and credentials
+certs/
+client.properties
+
+# Python package metadata
+*.egg-info/

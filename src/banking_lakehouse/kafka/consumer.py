@@ -236,6 +236,7 @@ class KafkaRestConsumer:
             "name": self.consumer_name,
             "format": "json",
             "auto.offset.reset": self.auto_offset_reset,
+            "auto.commit.enable": "false",
         }
 
         response = self._request(

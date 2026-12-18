@@ -69,6 +69,7 @@ def test_create_consumer_returns_base_uri(
     assert kwargs["json"]["name"] == "test-consumer"
     assert kwargs["json"]["format"] == "json"
     assert kwargs["json"]["auto.offset.reset"] == "earliest"
+    assert kwargs["json"]["auto.commit.enable"] == "false"
 
 
 def test_create_consumer_rejects_non_https_uri(

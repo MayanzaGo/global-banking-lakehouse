@@ -373,69 +373,174 @@ class KafkaRestConsumer:
 
         return records
 
-    def commit_offsets(
-        self,
-        last_consumed_offsets: list[dict[str, Any]],
-    ) -> None:
-        """
-        Commit the last consumed offset for each topic partition.
 
-        For the Aiven REST Proxy behavior verified in this project,
-        the submitted offset is the last consumed record offset.
-        The broker stores the next offset to consume.
+
+
+    def get_committed_offsets(
+        self,
+        partitions: list[dict[str, Any]]
+    ) -> dict[tuple[str, int], int]:
+        """
+        Retrieve committed Kafka offsets for the requested partitions.
+
+        Returned offsets represent the next offsets to consume.
         """
 
         self._require_consumer()
 
-        if not last_consumed_offsets:
-            raise ValueError("At least one offset is required.")
+        if not isinstance(partitions, list) or not partitions:
+            raise ValueError("At least one partition is required.")
 
-        seen: set[tuple[str, int]] = set()
+        seen = set()
 
-        for item in last_consumed_offsets:
+        for item in partitions:
             if not isinstance(item, dict):
-                raise ValueError("Each offset must be a dictionary.")
+                raise ValueError("Each partition must be a dictionary.")
 
             topic = item.get("topic")
             partition = item.get("partition")
-            offset = item.get("offset")
 
             if not isinstance(topic, str) or not topic.strip():
-                raise ValueError("Offset entry requires a valid topic.")
+                raise ValueError("Partition requires a valid topic.")
 
             if (
                 not isinstance(partition, int)
                 or isinstance(partition, bool)
                 or partition < 0
             ):
-                raise ValueError(
-                    "Partition must be a non-negative integer."
-                )
-
-            if (
-                not isinstance(offset, int)
-                or isinstance(offset, bool)
-                or offset < 0
-            ):
-                raise ValueError(
-                    "Offset must be a non-negative integer."
-                )
+                raise ValueError("Partition must be a non-negative integer.")
 
             key = (topic, partition)
 
             if key in seen:
-                raise ValueError(
-                    "Only one committed offset per topic partition is allowed."
-                )
+                raise ValueError("Duplicate partitions are not allowed.")
 
             seen.add(key)
 
-        self._request(
-            "post",
+        response = self._request(
+            "get",
             f"{self.consumer_uri}/offsets",
-            json={"offsets": last_consumed_offsets},
-            headers=self.headers,
+            json={"partitions": partitions},
+            headers=self.headers
         )
+
+        result = self._read_json(response)
+
+        if not isinstance(result, dict):
+            raise KafkaConsumerProtocolError(
+                "Committed offsets response must be a JSON object."
+            )
+
+        offsets = result.get("offsets")
+
+        if not isinstance(offsets, list):
+            raise KafkaConsumerProtocolError(
+                "Committed offsets response must contain an offsets array."
+            )
+
+        committed = {}
+
+        for item in offsets:
+            if not isinstance(item, dict):
+                raise KafkaConsumerProtocolError(
+                    "Committed offsets response contains an invalid entry."
+                )
+
+            topic = item.get("topic")
+            partition = item.get("partition")
+            offset = item.get("offset")
+
+            if (
+                not isinstance(topic, str)
+                or not isinstance(partition, int)
+                or isinstance(partition, bool)
+                or partition < 0
+                or not isinstance(offset, int)
+                or isinstance(offset, bool)
+                or offset < 0
+            ):
+                raise KafkaConsumerProtocolError(
+                    "Committed offsets response contains invalid values."
+                )
+
+            key = (topic, partition)
+
+            if key not in seen or key in committed:
+                raise KafkaConsumerProtocolError(
+                    "Committed offsets response contains an unexpected "
+                    "or duplicate partition."
+                )
+
+            committed[key] = offset
+
+        return committed
+
+
+        
+
+        def commit_offsets(
+            self,
+            last_consumed_offsets: list[dict[str, Any]],
+        ) -> None:
+            """
+            Commit the last consumed offset for each topic partition.
+
+            For the Aiven REST Proxy behavior verified in this project,
+            the submitted offset is the last consumed record offset.
+            The broker stores the next offset to consume.
+            """
+
+            self._require_consumer()
+
+            if not last_consumed_offsets:
+                raise ValueError("At least one offset is required.")
+
+            seen: set[tuple[str, int]] = set()
+
+            for item in last_consumed_offsets:
+                if not isinstance(item, dict):
+                    raise ValueError("Each offset must be a dictionary.")
+
+                topic = item.get("topic")
+                partition = item.get("partition")
+                offset = item.get("offset")
+
+                if not isinstance(topic, str) or not topic.strip():
+                    raise ValueError("Offset entry requires a valid topic.")
+
+                if (
+                    not isinstance(partition, int)
+                    or isinstance(partition, bool)
+                    or partition < 0
+                ):
+                    raise ValueError(
+                        "Partition must be a non-negative integer."
+                    )
+
+                if (
+                    not isinstance(offset, int)
+                    or isinstance(offset, bool)
+                    or offset < 0
+                ):
+                    raise ValueError(
+                        "Offset must be a non-negative integer."
+                    )
+
+                key = (topic, partition)
+
+                if key in seen:
+                    raise ValueError(
+                        "Only one committed offset per topic partition is allowed."
+                    )
+
+                seen.add(key)
+
+            self._request(
+                "post",
+                f"{self.consumer_uri}/offsets",
+                json={"offsets": last_consumed_offsets},
+                headers=self.headers,
+            )
 
     def delete_consumer(self) -> None:
         """Delete the consumer instance from the REST Proxy."""

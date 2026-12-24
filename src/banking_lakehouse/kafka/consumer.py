@@ -478,69 +478,69 @@ class KafkaRestConsumer:
 
         
 
-        def commit_offsets(
-            self,
-            last_consumed_offsets: list[dict[str, Any]],
-        ) -> None:
-            """
-            Commit the last consumed offset for each topic partition.
+    def commit_offsets(
+        self,
+        last_consumed_offsets: list[dict[str, Any]],
+    ) -> None:
+        """
+        Commit the last consumed offset for each topic partition.
 
-            For the Aiven REST Proxy behavior verified in this project,
-            the submitted offset is the last consumed record offset.
-            The broker stores the next offset to consume.
-            """
+        For the Aiven REST Proxy behavior verified in this project,
+        the submitted offset is the last consumed record offset.
+        The broker stores the next offset to consume.
+        """
 
-            self._require_consumer()
+        self._require_consumer()
 
-            if not last_consumed_offsets:
-                raise ValueError("At least one offset is required.")
+        if not last_consumed_offsets:
+            raise ValueError("At least one offset is required.")
 
-            seen: set[tuple[str, int]] = set()
+        seen: set[tuple[str, int]] = set()
 
-            for item in last_consumed_offsets:
-                if not isinstance(item, dict):
-                    raise ValueError("Each offset must be a dictionary.")
+        for item in last_consumed_offsets:
+            if not isinstance(item, dict):
+                raise ValueError("Each offset must be a dictionary.")
 
-                topic = item.get("topic")
-                partition = item.get("partition")
-                offset = item.get("offset")
+            topic = item.get("topic")
+            partition = item.get("partition")
+            offset = item.get("offset")
 
-                if not isinstance(topic, str) or not topic.strip():
-                    raise ValueError("Offset entry requires a valid topic.")
+            if not isinstance(topic, str) or not topic.strip():
+                raise ValueError("Offset entry requires a valid topic.")
 
-                if (
-                    not isinstance(partition, int)
-                    or isinstance(partition, bool)
-                    or partition < 0
-                ):
-                    raise ValueError(
-                        "Partition must be a non-negative integer."
-                    )
+            if (
+                not isinstance(partition, int)
+                or isinstance(partition, bool)
+                or partition < 0
+            ):
+                raise ValueError(
+                    "Partition must be a non-negative integer."
+                )
 
-                if (
-                    not isinstance(offset, int)
-                    or isinstance(offset, bool)
-                    or offset < 0
-                ):
-                    raise ValueError(
-                        "Offset must be a non-negative integer."
-                    )
+            if (
+                not isinstance(offset, int)
+                or isinstance(offset, bool)
+                or offset < 0
+            ):
+                raise ValueError(
+                    "Offset must be a non-negative integer."
+                )
 
-                key = (topic, partition)
+            key = (topic, partition)
 
-                if key in seen:
-                    raise ValueError(
-                        "Only one committed offset per topic partition is allowed."
-                    )
+            if key in seen:
+                raise ValueError(
+                    "Only one committed offset per topic partition is allowed."
+                )
 
-                seen.add(key)
+            seen.add(key)
 
-            self._request(
-                "post",
-                f"{self.consumer_uri}/offsets",
-                json={"offsets": last_consumed_offsets},
-                headers=self.headers,
-            )
+        self._request(
+            "post",
+            f"{self.consumer_uri}/offsets",
+            json={"offsets": last_consumed_offsets},
+            headers=self.headers,
+        )
 
     def delete_consumer(self) -> None:
         """Delete the consumer instance from the REST Proxy."""
